@@ -76,7 +76,7 @@ sudo apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
 Then run it:
 
 ```console
-uvx --from git+https://github.com/fubaris42/pmqe pmqe
+uvx --python 3.13 --from git+https://github.com/fubaris42/pmqe pmqe
 ```
 
 `uvx` builds the package from the repository's main branch, puts it with all
