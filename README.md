@@ -63,6 +63,31 @@ The apps aren't code-signed yet, so the first launch shows a warning:
 - **macOS:** "Apple could not verify…" → open **System Settings → Privacy &
   Security** and click **Open Anyway**.
 
+### Linux
+
+There is no ready-made Linux app; run the packaged Python app straight from
+GitHub with `uvx` — no checkout needed. Qt needs a few system libraries
+first (already present on most desktops); on Debian or Ubuntu:
+
+```console
+sudo apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+```
+
+Then run it:
+
+```console
+uvx --from git+https://github.com/fubaris42/pmqe pmqe
+```
+
+`uvx` builds the package from the repository's main branch, puts it with all
+its dependencies in an isolated environment, and runs the `pmqe` command; it
+stays cached, so later runs start quickly. Add `@v2.0.1` to the URL to pin a
+release. To get a permanent `pmqe` command on your PATH instead:
+
+```console
+uv tool install "pmqe @ git+https://github.com/fubaris42/pmqe"
+```
+
 ## Using it
 
 1. **Extract** — choose an *input folder* (searched with all subfolders) and

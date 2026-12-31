@@ -124,8 +124,10 @@ def test_keyboard_review_flow(review, qtbot):
     from PySide6.QtCore import Qt
 
     review.show()  # shortcuts only fire in a visible, active window
-    with qtbot.waitActive(review):
-        review.activateWindow()
+    review.activateWindow()
+    # Bounded wait: on a headless CI runner QTest.qWaitForWindowActive can
+    # wedge forever, but activation is synchronous on the offscreen platform.
+    qtbot.waitUntil(review.isActiveWindow)
     review.tree.setFocus()
     first = review._current
     qtbot.keyClick(review.tree, Qt.Key.Key_A)  # approve: the next candidate slides in
