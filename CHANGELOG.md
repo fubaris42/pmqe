@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+
+- Text was clipped on high-DPI screens (for example Windows at 125-150%
+  display scale): the review list's rows and status pills, and the
+  sidebar's review-count badge, painted text into fixed-size boxes; they
+  now grow with the font.
+- The empty-state explanations (like "Run an extraction, or open the
+  output folder of an earlier run…") were cut off after the first line;
+  the whole text now shows.
+
 ## 2.0.0
 
 A rebuild of the processing core and a redesigned app. Results are more
