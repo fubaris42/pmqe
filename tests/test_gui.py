@@ -192,6 +192,26 @@ def test_text_view_marks_whole_words_only(qtbot):
     assert tv.browser.toHtml().lower().count(LIGHT.mark_bg.lower()) == 1  # "art", not "Start"
 
 
+def test_empty_state_body_is_never_clipped(qtbot):
+    from PySide6.QtWidgets import QLabel
+
+    from pmqe.ui.widgets import EmptyState
+
+    body = (
+        "Run an extraction, or open the output folder of an earlier run "
+        "to pick up where you left off."
+    )
+    es = EmptyState("list-checks", "Nothing to review yet", body)
+    qtbot.addWidget(es)
+    es.resize(900, 600)
+    es.show()
+    b = next(lab for lab in es.findChildren(QLabel) if lab.wordWrap())
+    # the wrapped body must get the height it needs for the width it gets,
+    # however wide the container is
+    assert b.width() == EmptyState.BODY_W
+    assert b.height() >= b.heightForWidth(b.width())
+
+
 def test_extract_page_explains_skipped_queries(qtbot):
     from pmqe.ui.extract_page import ExtractPage
 

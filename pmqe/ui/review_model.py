@@ -252,14 +252,35 @@ class ReviewModel(QAbstractItemModel):
 
 
 class ReviewDelegate(QStyledItemDelegate):
+    # Minimum row heights: rows grow with the font (see _font_heights) so text
+    # is never clipped on high-DPI screens or with a larger system font.
     GROUP_H, ITEM_H = 38, 56
 
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
-        return QSize(
-            option.rect.width(), self.GROUP_H if index.internalId() == _ROOT else self.ITEM_H
-        )
+        base = option.font
+        if index.internalId() == _ROOT:
+            bold = QFont(base)
+            bold.setWeight(QFont.Weight.DemiBold)
+            h = max(self.GROUP_H, QFontMetrics(bold).height() + 20)
+        else:
+            h = self.item_height(base)
+        return QSize(option.rect.width(), h)
+
+    def item_height(self, base: QFont) -> int:
+        h1, h2 = self.line_heights(base)
+        # 8px above the file name, 10px below the page info (incl. the 2px inset)
+        return max(self.ITEM_H, 8 + h1 + h2 + 10)
+
+    def line_heights(self, base: QFont) -> tuple[int, int]:
+        """Heights of an item row's two text lines, grown from the font so
+        glyphs (ascenders, descenders) are never cut off."""
+        title = QFont(base)
+        title.setWeight(QFont.Weight.DemiBold)
+        meta = QFont(base)
+        meta.setPointSizeF(base.pointSizeF() * 0.9)
+        return max(20, QFontMetrics(title).height()), max(18, QFontMetrics(meta).height())
 
     def paint(
         self,
@@ -332,8 +353,9 @@ class ReviewDelegate(QStyledItemDelegate):
         small.setWeight(QFont.Weight.DemiBold)
         pill_text = STATUS_LABEL[status]
         fm_pill = QFontMetrics(small)
+        pill_h = max(20, fm_pill.height() + 4)
         pw = fm_pill.horizontalAdvance(pill_text) + 16
-        pill = QRectF(card.right() - pw - 10, card.center().y() - 10, pw, 20)
+        pill = QRectF(card.right() - pw - 10, card.center().y() - pill_h / 2, pw, pill_h)
         tone = STATUS_TONE[status]
         bg, fg = {
             "primary": (p.primary_soft, p.primary_text),
@@ -343,20 +365,21 @@ class ReviewDelegate(QStyledItemDelegate):
         }[tone]
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(color(bg if not selected else p.surface))
-        painter.drawRoundedRect(pill, 10, 10)
+        painter.drawRoundedRect(pill, pill_h / 2, pill_h / 2)
         painter.setPen(color(fg))
         painter.setFont(small)
         painter.drawText(pill, Qt.AlignmentFlag.AlignCenter, pill_text)
 
         left = int(card.left()) + 14
         avail = int(pill.left()) - left - 10
+        h1, h2 = self.line_heights(base)
         title = QFont(base)
         title.setWeight(QFont.Weight.DemiBold)
         painter.setFont(title)
         painter.setPen(color(p.text))
         top = int(card.top())
         painter.drawText(
-            QRect(left, top + 8, avail, 20),
+            QRect(left, top + 8, avail, h1),
             Qt.AlignmentFlag.AlignVCenter,
             QFontMetrics(title).elidedText(it.file_name, Qt.TextElideMode.ElideMiddle, avail),
         )
@@ -370,7 +393,7 @@ class ReviewDelegate(QStyledItemDelegate):
         painter.setFont(meta)
         painter.setPen(color(p.muted))
         painter.drawText(
-            QRect(left, top + 28, avail, 18),
+            QRect(left, top + 8 + h1, avail, h2),
             Qt.AlignmentFlag.AlignVCenter,
             QFontMetrics(meta).elidedText(sub, Qt.TextElideMode.ElideRight, avail),
         )

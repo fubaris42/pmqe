@@ -199,6 +199,8 @@ class StatTile(QFrame):
 class EmptyState(QWidget):
     """Friendly placeholder: icon, title, explanation and next actions."""
 
+    BODY_W = 420  # readable line length for the explanation
+
     def __init__(self, icon: str, title: str, body: str, actions: Sequence[QWidget] = ()) -> None:
         super().__init__()
         ic = QLabel()
@@ -208,9 +210,11 @@ class EmptyState(QWidget):
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         b = label(body, "Muted", wrap=True)
         b.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        b.setMaximumWidth(420)
-        lay = column(None, ic, SM, t, b, spacing=SM)
-        lay.setAlignment(b, Qt.AlignmentFlag.AlignHCenter)
+        # The explanation is a fixed-width block between stretches. Sizing it
+        # via a layout alignment instead would give the label its (unreliable,
+        # one-line) sizeHint and clip the wrapped text.
+        b.setFixedWidth(self.BODY_W)
+        lay = column(None, ic, SM, t, row(None, b, None), spacing=SM)
         if actions:
             lay.addSpacing(MD)
             lay.addLayout(row(None, *actions, None))
@@ -421,7 +425,7 @@ class PathField(QWidget):
 class NavButton(QAbstractButton):
     """Sidebar navigation entry: icon, label and an optional count badge."""
 
-    HEIGHT = 40
+    HEIGHT = 40  # minimum; grows with the font so the badge text is never clipped
 
     def __init__(self, text: str, icon: str, checkable: bool = True) -> None:
         super().__init__()
@@ -432,8 +436,11 @@ class NavButton(QAbstractButton):
         self.setCheckable(checkable)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setMinimumHeight(self.HEIGHT)
+        self.setMinimumHeight(self.height_hint())
         self._hover = False
+
+    def height_hint(self) -> int:
+        return max(self.HEIGHT, QFontMetrics(self.font()).height() + 20)
 
     def set_badge(self, text: str) -> None:
         self._badge = text
@@ -441,7 +448,7 @@ class NavButton(QAbstractButton):
         self.update()
 
     def sizeHint(self) -> QSize:
-        return QSize(180, self.HEIGHT)
+        return QSize(180, self.height_hint())
 
     def enterEvent(self, e) -> None:
         self._hover = True
@@ -481,9 +488,10 @@ class NavButton(QAbstractButton):
         if self._badge:
             fm = QFontMetrics(f)
             w = max(22, fm.horizontalAdvance(self._badge) + 12)
-            badge = QRectF(self.width() - w - 10, (self.height() - 20) / 2, w, 20)
+            bh = max(20, fm.height() + 4)
+            badge = QRectF(self.width() - w - 10, (self.height() - bh) / 2, w, bh)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color(p.accent_soft))
-            painter.drawRoundedRect(badge, 10, 10)
+            painter.drawRoundedRect(badge, bh / 2, bh / 2)
             painter.setPen(color(p.accent_text))
             painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, self._badge)
